@@ -1,0 +1,10 @@
+# dsha-startup-screen — DSH bundle patch
+#
+# 把插件的 Host 半侧挂进当前 profile 的配置树；Web 半侧由 package.json 的
+# dsh.client 声明，宿主按声明自动组装 bundle，这里不用写。
+#
+# 安装（由 DSH 的插件管理完成，不手改 profile 文件）：
+#   dsh plugin --profile web add dsha-startup-screen
+- insert:
+    - id: dsha-startup-screen
+      name: dsha-startup-screen

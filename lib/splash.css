@@ -1,0 +1,1673 @@
+/* ============================================================================
+ * dsha-startup-screen — 启动界面 / 启动动画样式
+ * ----------------------------------------------------------------------------
+ * 风格取自参考片（Hypergryph 式开机序列）：黑色序幕 → 灰白过曝洗白 → 暖白
+ * "技术档案" 底板 → 等宽字距状态行 → 环形准星扫描 → WELCOME 版式 → 色散故障。
+ *
+ * 全部字体都取系统自带字体，零网络依赖：
+ *   --dsr-din   Bahnschrift（Windows 10+ 自带 DIN 1451 风格，对应参考片里
+ *               "RHINE LAB / SYNTHESIZE INFORMATION" 那种窄体技术字）
+ *   --dsr-mono  Cascadia Mono / Consolas（对应参考片里的等宽字距小字）
+ *   --dsr-zh    微软雅黑（对应参考片底部中文小字幕）
+ * ========================================================================== */
+
+#dsha-startup-root,
+#dsha-startup-root *,
+#dsha-startup-root *::before,
+#dsha-startup-root *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+#dsha-startup-root {
+  /* —— 配色（浅色 / 参考片色板）—— */
+  --dsr-bg: #e8ebe8;
+  --dsr-bg-2: #f3f5f3;
+  --dsr-ink: #0c1418;
+  --dsr-ink-soft: #2e3a40;
+  --dsr-muted: #6d797f;
+  --dsr-hair: rgba(12, 20, 24, 0.15);
+  --dsr-hair-soft: rgba(12, 20, 24, 0.06);
+  --dsr-accent: #0a86b8;
+  --dsr-glitch-a: #ff3b6b;
+  --dsr-glitch-b: #12c8d8;
+  --dsr-box-bg: #0c1418;
+  --dsr-box-ink: #f4f7f7;
+  --dsr-sub-glow: 0 0 6px rgba(255, 255, 255, 0.9);
+
+  /* 字体全部取系统自带，不下发 webfont（启动零抖动）。
+     三档回退链覆盖 Win / macOS / Linux：
+       DIN 风格窄体重黑：Bahnschrift(Win) → DIN Alternate(macOS) → Ubuntu/Roboto Condensed(Linux)
+       等宽：Cascadia Mono(Win) → SFMono/Consolas → DejaVu Sans Mono(Linux)
+       中文：微软雅黑(Win) → 苹方(macOS) → 思源/Noto/WQY(Linux)
+     完全没有时退到通用 sans-serif —— 版式不变，只是字面观感略有差异。 */
+  --dsr-din: "Bahnschrift", "DIN Alternate", "DIN Condensed", "Archivo", "Oswald",
+    "Arial Narrow", "Liberation Sans Narrow", "Ubuntu Condensed", "Roboto Condensed",
+    "Noto Sans Display", "HarmonyOS Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --dsr-mono: "Cascadia Mono", "SFMono-Regular", "Consolas", "Menlo", "DejaVu Sans Mono",
+    "Liberation Mono", "Noto Sans Mono", ui-monospace, monospace;
+  --dsr-zh: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "HarmonyOS Sans SC",
+    "Source Han Sans SC", "Noto Sans CJK SC", "Noto Sans SC", "WenQuanYi Micro Hei",
+    sans-serif;
+
+  --dsr-speed: 1;
+
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  overflow: hidden;
+  background: #000;
+  color: var(--dsr-ink);
+  font-family: var(--dsr-din);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
+  /* 注意：这里不能写 contain: paint —— 它会把本节点变成 backdrop 根，
+     里面的 backdrop-filter 就只能采到自己内部，页面内容全被排除，
+     表现是「底板透明了但背景一点没糊」。layout/style 不影响采样。 */
+  contain: layout style;
+}
+
+/* 逐字渐显（typeIn）：用不透明度而非截断，居中排版不会左右抖动 */
+.dsr-status .dsr-ch,
+.dsr-sub-en .dsr-ch {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.16em);
+  transition: opacity 340ms ease, transform 340ms ease;
+}
+.dsr-sub-en .dsr-ch { transform: translateY(0.1em); transition-duration: 300ms; }
+.dsr-status.dsr-in .dsr-ch,
+.dsr-sub-en.dsr-in .dsr-ch { opacity: 1; transform: none; }
+
+/* 中央标识与终幕标识统一取当前文字色 */
+.dsr-logo svg,
+.dsr-w3 svg { fill: currentColor; }
+
+/* 深色主题：同一套版式，换成暗底板 */
+#dsha-startup-root.dsr-dark {
+  --dsr-bg: #070b0e;
+  --dsr-bg-2: #0e1419;
+  --dsr-ink: #eef6f8;
+  --dsr-ink-soft: #c3d0d6;
+  --dsr-muted: #7d8d95;
+  --dsr-hair: rgba(238, 246, 248, 0.18);
+  --dsr-hair-soft: rgba(238, 246, 248, 0.07);
+  --dsr-accent: #7fe9ff;
+  --dsr-glitch-a: #ff5c8a;
+  --dsr-glitch-b: #2fe0c8;
+  --dsr-box-bg: #eef6f8;
+  --dsr-box-ink: #070b0e;
+  --dsr-sub-glow: 0 0 6px rgba(0, 0, 0, 0.9);
+  background: #000;
+}
+
+/* 首屏兜底：脚本还没跑起来时也要先糊住整个窗口，避免闪出应用本体 */
+#dsha-startup-root.dsr-boot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #000;
+  z-index: 90;
+}
+
+#dsha-startup-root.dsr-gone {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 620ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── 底板 ───────────────────────────────────────────────────────────────── */
+.dsr-plate {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 90% at 78% 12%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 55%),
+    linear-gradient(168deg, var(--dsr-bg-2) 0%, var(--dsr-bg) 42%, var(--dsr-bg) 100%);
+  opacity: 0;
+}
+
+.dsr-dark .dsr-plate {
+  background:
+    radial-gradient(120% 90% at 78% 12%, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 55%),
+    linear-gradient(168deg, var(--dsr-bg-2) 0%, var(--dsr-bg) 42%, var(--dsr-bg) 100%);
+}
+
+/* 背景里若隐若现的档案面板（参考片右侧极淡的方块群） */
+.dsr-watermark {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.dsr-wm {
+  position: absolute;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+  border: 1px solid var(--dsr-hair-soft);
+}
+.dsr-dark .dsr-wm {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0));
+}
+
+/* 细颗粒噪点，让大色块不"塑料" */
+.dsr-grain {
+  position: absolute;
+  inset: -50%;
+  opacity: 0.05;
+  transition: opacity 300ms ease;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/></filter><rect width='120' height='120' filter='url(%23n)' opacity='0.6'/></svg>");
+}
+
+/* ── 第一幕：黑幕 + DeepSeek 标识 ─────────────────────────────────────── */
+.dsr-black {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  display: grid;
+  place-items: center;
+  z-index: 40;
+  opacity: 1;
+}
+.dsr-black-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 560ms ease, transform 560ms ease;
+}
+.dsr-black-inner.dsr-in {
+  opacity: 1;
+  transform: none;
+}
+.dsr-black-inner.dsr-out {
+  opacity: 0;
+  transform: scale(1.045);
+  transition: opacity 620ms ease, transform 620ms ease;
+}
+.dsr-whale {
+  display: block;
+  fill: currentColor;
+}
+.dsr-black .dsr-whale {
+  width: 122px;
+  height: 122px;
+  color: #fff;
+  margin-bottom: 18px;
+}
+.dsr-black-zh {
+  font-family: var(--dsr-zh);
+  font-size: 33px;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  color: #fff;
+}
+.dsr-black-en {
+  margin-top: 9px;
+  font-family: var(--dsr-din);
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: 0.62em;
+  text-indent: 0.62em;
+  color: #fff;
+  transition: letter-spacing 1300ms cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+.dsr-black-en.dsr-tighten {
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
+}
+.dsr-black-sub {
+  margin-top: 12px;
+  font-family: var(--dsr-mono);
+  font-size: 10px;
+  letter-spacing: 0.42em;
+  text-indent: 0.42em;
+  color: rgba(255, 255, 255, 0.5);
+}
+/* 扫光：一条极淡的白色横条掠过标识 */
+.dsr-sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 42%;
+  left: -50%;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.055) 42%,
+    rgba(255, 255, 255, 0.12) 50%,
+    rgba(255, 255, 255, 0.055) 58%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+}
+.dsr-sweep.dsr-go {
+  animation: dsr-sweep 1150ms cubic-bezier(0.32, 0, 0.2, 1) forwards;
+}
+@keyframes dsr-sweep {
+  from { left: -50%; }
+  to { left: 118%; }
+}
+
+/* 过曝洗白：黑 → 灰 → 白 → 底板 */
+.dsr-wash {
+  position: absolute;
+  inset: 0;
+  background: #8b8a88;
+  opacity: 0;
+  z-index: 35;
+  pointer-events: none;
+}
+.dsr-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+
+/* ── 品牌块（左上角）──────────────────────────────────────────────────── */
+/* 黑幕结束后统一"滑到位"：左侧文字从 -22px 滑入，右侧元素从 +18px 滑入，
+   按 60ms 一档错开；不再用裁剪式擦除 */
+.dsr-brand {
+  position: absolute;
+  left: 46px;
+  top: 44px;
+  z-index: 20;
+  color: var(--dsr-ink);
+}
+.dsr-brand-1,
+.dsr-brand-2,
+.dsr-brand-3 {
+  opacity: 0;
+  transform: translateX(-22px);
+  transition: opacity 560ms cubic-bezier(0.16, 0.84, 0.24, 1),
+    transform 560ms cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+.dsr-brand-1 {
+  font-size: 33px;
+  font-weight: 700;
+  letter-spacing: 0.012em;
+  line-height: 0.98;
+}
+.dsr-brand-2 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.012em;
+  margin-top: 3px;
+}
+.dsr-brand-3 {
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: 0.012em;
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+.dsr-brand-3 b { font-weight: 700; }
+.dsr-brand.dsr-in .dsr-brand-1 { opacity: 1; transform: none; transition-delay: 60ms; }
+.dsr-brand.dsr-in .dsr-brand-2 { opacity: 1; transform: none; transition-delay: 150ms; }
+.dsr-brand.dsr-in .dsr-brand-3 { opacity: 1; transform: none; transition-delay: 240ms; }
+
+/* 中央状态区 */
+.dsr-center {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 47%;
+  transform: translateY(-50%);
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  pointer-events: none;
+  transition: opacity 340ms ease;
+}
+/* 终幕时整块中央区（状态行 / 分隔线 / 鲸鱼 / 虚线）必须整体退场，
+   否则会和 WELCOME 版式叠在一起 */
+.dsr-center.dsr-off { opacity: 0; }
+
+.dsr-status {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--dsr-din);
+  font-size: 44px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  color: var(--dsr-ink);
+  opacity: 0;
+  transition: opacity 300ms ease;
+  white-space: nowrap;
+}
+.dsr-status.dsr-in { opacity: 1; }
+.dsr-status.dsr-zhline {
+  font-family: var(--dsr-zh);
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-indent: 0.22em;
+  font-size: 40px;
+}
+.dsr-caret {
+  display: inline-block;
+  width: 15px;
+  height: 4px;
+  background: var(--dsr-accent);
+  transform: translateY(3px);
+  opacity: 0;
+}
+.dsr-caret.dsr-on {
+  opacity: 1;
+  animation: dsr-blink 1s steps(1, end) infinite;
+}
+@keyframes dsr-blink { 50% { opacity: 0; } }
+
+.dsr-sub-en {
+  margin-top: 14px;
+  font-family: var(--dsr-mono);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.44em;
+  text-indent: 0.44em;
+  color: var(--dsr-ink-soft);
+  opacity: 0;
+  white-space: nowrap;
+}
+.dsr-sub-en.dsr-in { opacity: 1; }
+
+.dsr-rule {
+  margin-top: 22px;
+  height: 1px;
+  width: 0;
+  background: var(--dsr-hair);
+  transition: width 620ms cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+.dsr-rule.dsr-in { width: min(560px, 42vw); }
+
+/* 中央标识（鲸鱼）装配区 */
+.dsr-logo {
+  margin-top: 26px;
+  height: 0;
+  opacity: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: opacity 420ms ease, height 420ms ease, margin-top 420ms ease;
+}
+.dsr-logo.dsr-in {
+  opacity: 1;
+  height: 118px;
+}
+.dsr-logo svg {
+  width: 84px;
+  height: 84px;
+  color: var(--dsr-ink);
+}
+.dsr-logolabel {
+  margin-top: 10px;
+  font-family: var(--dsr-mono);
+  font-size: 10px;
+  letter-spacing: 0.58em;
+  text-indent: 0.58em;
+  color: var(--dsr-ink-soft);
+}
+.dsr-dots {
+  margin-top: 9px;
+  height: 2px;
+  width: 96px;
+  background-image: radial-gradient(circle, var(--dsr-ink) 40%, transparent 42%);
+  background-size: 12px 2px;
+  background-repeat: repeat-x;
+  opacity: 0.5;
+}
+
+/* 右下角等宽信息行（对应参考片 "· ID CONFIRMED : JOYC"）
+   挂在页脚正上方、右边缘与页脚对齐（页脚 right:46px / bottom:52px），
+   和左下角的声纹条左右对称。原定位紧贴居中大标题右侧，身份编号一长或窗口一窄
+   就会和版心文字叠字，只能靠 @media 在窄窗口整行藏掉 —— 挪出版心后，碰撞在
+   几何上不再可能，窄窗口也就不必再牺牲这条读数。 */
+.dsr-idline {
+  position: absolute;
+  right: 46px;
+  bottom: 104px;
+  transform: translateX(16px);
+  z-index: 22;
+  text-align: right;
+  font-family: var(--dsr-mono);
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: var(--dsr-ink-soft);
+  opacity: 0;
+  transition: opacity 520ms ease, transform 520ms cubic-bezier(0.16, 0.84, 0.24, 1);
+  transition-delay: 520ms;
+  white-space: nowrap;
+}
+.dsr-idline.dsr-in { opacity: 1; transform: none; }
+
+/* ── 环形准星（验证通过）───────────────────────────────────────────────── */
+/* 照原片：环居中、直径约 56vw，状态字就落在环心里，两者是一个整体。
+   关键是把两段弧的缺口都留在正下方 6 点钟方向，底部字幕永远不会被压到。 */
+.dsr-reticle {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: min(56vw, 86vh, 1040px);
+  height: min(56vw, 86vh, 1040px);
+  transform: translate(-50%, -50%);
+  z-index: 16;
+  opacity: 0;
+  transition: opacity 500ms ease;
+  pointer-events: none;
+}
+.dsr-reticle.dsr-in { opacity: 1; }
+.dsr-reticle svg { width: 100%; height: 100%; overflow: visible; }
+.dsr-ret-rot-a { transform-origin: 50% 50%; animation: dsr-spin 9s linear infinite; }
+.dsr-ret-rot-b { transform-origin: 50% 50%; animation: dsr-spin 5.4s linear infinite reverse; }
+@keyframes dsr-spin { to { transform: rotate(360deg); } }
+.dsr-reticle .dsr-ring-a { fill: none; stroke: var(--dsr-ink); stroke-width: 6; }
+.dsr-reticle .dsr-ring-b { fill: none; stroke: var(--dsr-box-ink); stroke-width: 2.2; opacity: 0.95; }
+.dsr-reticle .dsr-dot-a { fill: var(--dsr-ink); }
+.dsr-reticle .dsr-dot-b { fill: var(--dsr-box-ink); }
+.dsr-reticle .dsr-dot-o { fill: var(--dsr-accent); }
+.dsr-reticle .dsr-bracket {
+  fill: none;
+  stroke: var(--dsr-ink);
+  stroke-width: 1.6;
+  opacity: 0.85;
+}
+
+/* 读取阶段的十六进制瀑布：放到原片里最空的上右区，不去和主体挤中间 */
+.dsr-hex {
+  position: absolute;
+  right: 46px;
+  top: 22%;
+  width: 236px;
+  height: 148px;
+  overflow: hidden;
+  z-index: 19;
+  font-family: var(--dsr-mono);
+  font-size: 10px;
+  line-height: 1.55;
+  letter-spacing: 0.06em;
+  color: var(--dsr-ink-soft);
+  opacity: 0;
+  transition: opacity 320ms ease;
+  text-align: right;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%, #000 74%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 22%, #000 74%, transparent);
+}
+.dsr-hex.dsr-in { opacity: 0.6; }
+
+/* ── 交互区 ─────────────────────────────────────────────────────────────── */
+.dsr-action {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 60%;
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms ease;
+}
+.dsr-action.dsr-in {
+  opacity: 1;
+  pointer-events: auto;
+}
+.dsr-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 26px;
+  border: 1.5px solid var(--dsr-ink);
+  background: transparent;
+  color: var(--dsr-ink);
+  font-family: var(--dsr-din);
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: color 220ms ease, border-color 220ms ease;
+}
+.dsr-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--dsr-ink);
+  transform: translateX(-101%);
+  transition: transform 300ms cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+.dsr-btn:hover::before { transform: none; }
+.dsr-btn:hover { color: var(--dsr-box-ink); }
+.dsr-btn:hover .dsr-btn-en { color: var(--dsr-box-ink); opacity: 1; }
+.dsr-btn > * { position: relative; z-index: 1; }
+.dsr-btn:active { transform: translateY(1px); }
+.dsr-btn-zh { font-family: var(--dsr-zh); font-weight: 500; }
+.dsr-btn-en { font-family: var(--dsr-mono); font-size: 11px; letter-spacing: 0.24em; opacity: 0.62; }
+.dsr-btn.dsr-pulse { animation: dsr-pulse 2.4s ease-in-out infinite; }
+@keyframes dsr-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(10, 134, 184, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(10, 134, 184, 0.1); }
+}
+.dsr-hint {
+  font-family: var(--dsr-zh);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--dsr-muted);
+}
+.dsr-hint kbd {
+  font-family: var(--dsr-mono);
+  border: 1px solid var(--dsr-hair);
+  padding: 1px 5px;
+  margin: 0 3px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+/* 身份卡（第二步）：纯中文标签 + 数字，去掉了英文双写与竖排表头，尽量干净 */
+.dsr-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 300px;
+  padding: 2px 0;
+  border-top: 1px solid var(--dsr-hair);
+  border-bottom: 1px solid var(--dsr-hair);
+}
+/* 作者样式里的 display:flex 会盖掉 [hidden] 的 UA display:none，必须显式补一条，
+   否则第一步（只要按钮、不要卡片）会露出一条空的边框 */
+.dsr-card[hidden] { display: none; }
+.dsr-card-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 34px;
+  padding: 8px 2px;
+  font-family: var(--dsr-zh);
+  font-size: 12.5px;
+  letter-spacing: 0.14em;
+  color: var(--dsr-muted);
+}
+.dsr-card-row + .dsr-card-row {
+  border-top: 1px solid var(--dsr-hair-soft);
+}
+.dsr-card-row b {
+  font-family: var(--dsr-din);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  color: var(--dsr-ink);
+}
+.dsr-card-row b.dsr-zhname { font-family: var(--dsr-zh); letter-spacing: 0.1em; }
+
+/* ── 终幕：WELCOME ─────────────────────────────────────────────────────── */
+.dsr-welcome {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 45%;
+  transform: translateY(-50%);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 420ms ease;
+}
+.dsr-welcome.dsr-in { opacity: 1; }
+.dsr-w1 {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
+  color: var(--dsr-ink);
+}
+.dsr-w2 {
+  margin-top: 12px;
+  background: var(--dsr-box-bg);
+  color: var(--dsr-box-ink);
+  padding: 7px 16px 8px;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+}
+.dsr-w3 {
+  margin-top: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.dsr-w3 svg { width: 76px; height: 76px; color: var(--dsr-ink); }
+.dsr-w3 span {
+  font-family: var(--dsr-mono);
+  font-size: 10px;
+  letter-spacing: 0.5em;
+  text-indent: 0.5em;
+  color: var(--dsr-ink-soft);
+}
+.dsr-w4 {
+  margin-top: 20px;
+  font-family: var(--dsr-zh);
+  font-size: 15px;
+  letter-spacing: 0.28em;
+  text-indent: 0.28em;
+  color: var(--dsr-ink);
+}
+
+/* 色散故障（参考片结尾的青蓝色偏）
+   做法：复制层带 0.5px 模糊 + 分片 clip-path 位移 + 混合模式，
+   读起来像镜头色散而不是"三个字叠一起"。常态必须 opacity:0，
+   否则动画跑完红蓝副本会一直压在文字上。 */
+.dsr-glitch { position: relative; }
+.dsr-glitch[data-text]::before,
+.dsr-glitch[data-text]::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  opacity: 0;
+  pointer-events: none;
+  filter: blur(0.5px);
+  mix-blend-mode: multiply;      /* 浅底深字：做减色边缘 */
+  clip-path: inset(0 0 100% 0);
+}
+.dsr-glitch[data-text]::before { color: var(--dsr-glitch-a); }
+.dsr-glitch[data-text]::after { color: var(--dsr-glitch-b); }
+/* 黑底白字那块要换成加色，否则乘完是黑 */
+.dsr-glitch.dsr-glitch-box::before,
+.dsr-glitch.dsr-glitch-box::after { mix-blend-mode: screen; }
+
+.dsr-glitch.dsr-on::before { animation: dsr-gx 430ms steps(3, end) 2 both; }
+.dsr-glitch.dsr-on::after { animation: dsr-gy 430ms steps(3, end) 2 both; }
+@keyframes dsr-gx {
+  0% { transform: translate(0, 0); opacity: 0; clip-path: inset(0 0 100% 0); }
+  14% { transform: translate(-3px, 0); opacity: 0.7; clip-path: inset(6% 0 68% 0); }
+  34% { transform: translate(2px, 0); opacity: 0.5; clip-path: inset(54% 0 28% 0); }
+  56% { transform: translate(-2px, 0); opacity: 0.6; clip-path: inset(22% 0 56% 0); }
+  80% { transform: translate(1px, 0); opacity: 0.32; clip-path: inset(72% 0 10% 0); }
+  100% { transform: none; opacity: 0; clip-path: inset(0 0 100% 0); }
+}
+@keyframes dsr-gy {
+  0% { transform: translate(0, 0); opacity: 0; clip-path: inset(0 0 100% 0); }
+  14% { transform: translate(3px, 0); opacity: 0.7; clip-path: inset(62% 0 14% 0); }
+  34% { transform: translate(-2px, 0); opacity: 0.5; clip-path: inset(10% 0 66% 0); }
+  56% { transform: translate(2px, 0); opacity: 0.6; clip-path: inset(48% 0 34% 0); }
+  80% { transform: translate(-1px, 0); opacity: 0.32; clip-path: inset(30% 0 52% 0); }
+  100% { transform: none; opacity: 0; clip-path: inset(0 0 100% 0); }
+}
+
+/* ── 收尾：径向光晕 + 变形宽银幕光条 + 暗角 + 机位后撤 ─────────────────── */
+/* 暗角：给暖白底板一点纵深，别让大色块太平 */
+.dsr-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 13;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 900ms ease;
+  background:
+    radial-gradient(122% 104% at 50% 42%, rgba(0, 0, 0, 0) 52%, rgba(0, 0, 0, 0.055) 100%),
+    radial-gradient(60% 40% at 50% 45%, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 100%);
+}
+.dsr-dark .dsr-vignette {
+  background:
+    radial-gradient(122% 104% at 50% 42%, rgba(0, 0, 0, 0) 48%, rgba(0, 0, 0, 0.42) 100%),
+    radial-gradient(60% 40% at 50% 45%, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 100%);
+}
+.dsr-vignette.dsr-in { opacity: 1; }
+
+/* 径向光晕：不是整屏糊白，而是从中心炸开一朵光，边缘仍留暖色 */
+.dsr-bloom {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 128vmax;
+  height: 128vmax;
+  margin: -64vmax 0 0 -64vmax;
+  border-radius: 50%;
+  z-index: 62;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.99) 0%,
+    rgba(255, 255, 255, 0.94) 22%,
+    rgba(255, 255, 255, 0.58) 44%,
+    rgba(255, 255, 255, 0.16) 62%,
+    rgba(255, 255, 255, 0) 78%
+  );
+}
+.dsr-bloom.dsr-go { animation: dsr-bloom 1250ms cubic-bezier(0.22, 0.68, 0.2, 1) forwards; }
+@keyframes dsr-bloom {
+  0% { opacity: 0; transform: scale(0.08); }
+  20% { opacity: 1; transform: scale(0.42); }
+  58% { opacity: 0.96; transform: scale(0.96); }
+  100% { opacity: 0; transform: scale(1.42); }
+}
+
+/* 变形宽银幕光条：横着抽出来的一条细光，光晕最亮那一刻扫过 */
+.dsr-streak {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  height: 3px;
+  width: 0;
+  z-index: 63;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  filter: blur(1px);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.5) 34%,
+    rgba(255, 255, 255, 0.98) 50%,
+    rgba(255, 255, 255, 0.5) 66%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+.dsr-streak.dsr-go { animation: dsr-streak 1000ms cubic-bezier(0.2, 0.78, 0.2, 1) forwards; }
+@keyframes dsr-streak {
+  0% { opacity: 0; width: 0; height: 1px; }
+  26% { opacity: 1; width: 62vw; height: 3px; }
+  60% { opacity: 0.6; width: 96vw; height: 2px; }
+  100% { opacity: 0; width: 132vw; height: 1px; }
+}
+
+/* 光晕最亮那一刻：文字带一点青色光晕（halation），颗粒变粗。
+   注意别在 .dsr-welcome 上加 filter —— 那会新建层叠上下文，
+   把色散层的 mix-blend-mode 隔离掉，故障会在中途"啪"地变回去。 */
+#dsha-startup-root.dsr-peak .dsr-w1,
+#dsha-startup-root.dsr-peak .dsr-w4 {
+  color: var(--dsr-glitch-b);
+  text-shadow: 0 0 14px rgba(41, 113, 184, 0.55);
+  transition: color 260ms ease, text-shadow 260ms ease;
+}
+#dsha-startup-root.dsr-peak .dsr-w3 svg {
+  filter: drop-shadow(0 0 10px rgba(41, 113, 184, 0.45));
+}
+#dsha-startup-root.dsr-peak .dsr-grain { opacity: 0.11; }
+
+/* 揭幕：整个机位后撤 + 轻微失焦，比单纯淡出更有镜头感 */
+#dsha-startup-root.dsr-handoff {
+  transform: scale(1.035);
+  filter: blur(5px);
+  opacity: 0;
+  transition: opacity 780ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 780ms cubic-bezier(0.4, 0, 0.2, 1), filter 780ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── 页脚 / 字幕 / 进度条 ───────────────────────────────────────────────── */
+.dsr-foot {
+  position: absolute;
+  right: 46px;
+  bottom: 52px;
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--dsr-mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--dsr-ink);
+  opacity: 0;
+  transform: translateX(18px);
+  transition: opacity 560ms ease, transform 560ms cubic-bezier(0.16, 0.84, 0.24, 1);
+  transition-delay: 300ms;
+}
+.dsr-foot.dsr-in { opacity: 1; transform: none; }
+.dsr-foot i {
+  display: block;
+  width: 0;
+  height: 7px;
+  background: var(--dsr-ink);
+  transition: width 720ms cubic-bezier(0.2, 0.9, 0.2, 1) 460ms;
+}
+.dsr-foot.dsr-in i { width: 26px; }
+
+.dsr-subtitle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 50px;
+  z-index: 24;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.dsr-sub-zh {
+  font-family: var(--dsr-zh);
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  color: var(--dsr-ink-soft);
+  text-shadow: var(--dsr-sub-glow);
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 420ms ease, transform 420ms cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+.dsr-sub-zh.dsr-in { opacity: 1; transform: none; }
+.dsr-sub-en2 {
+  font-family: var(--dsr-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  color: var(--dsr-muted);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 420ms ease, transform 420ms cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+.dsr-sub-en2.dsr-in { opacity: 0.85; transform: none; }
+
+/* 底部进度：照原片收成中间一小段，不再横贯整屏跟字幕抢注意力 */
+.dsr-progress {
+  position: absolute;
+  left: 50%;
+  bottom: 11px;
+  width: min(420px, 32vw);
+  height: 3px;
+  transform: translateX(-50%);
+  z-index: 26;
+  background: var(--dsr-hair-soft);
+}
+.dsr-progress::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3px;
+  height: 5px;
+  background-image: repeating-linear-gradient(90deg, var(--dsr-hair) 0 1px, transparent 1px 30px);
+  background-size: auto 5px;
+  background-position: 0 100%;
+  background-repeat: repeat-x;
+  opacity: 0.8;
+}
+.dsr-progress i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--dsr-ink);
+  box-shadow: inset -2px 0 0 var(--dsr-accent);
+  transition: width 460ms cubic-bezier(0.3, 0.9, 0.25, 1);
+}
+.dsr-progress.dsr-accent i { background: var(--dsr-accent); }
+
+/* 阶段计数（左下） */
+.dsr-stepcount {
+  position: absolute;
+  left: 46px;
+  bottom: 52px;
+  z-index: 24;
+  font-family: var(--dsr-mono);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  color: var(--dsr-muted);
+  opacity: 0;
+  transform: translateX(-18px);
+  transition: opacity 560ms ease, transform 560ms cubic-bezier(0.16, 0.84, 0.24, 1);
+  transition-delay: 400ms;
+}
+.dsr-stepcount.dsr-in { opacity: 1; transform: none; }
+
+/* 跳过 */
+.dsr-skip {
+  position: absolute;
+  right: 46px;
+  top: 48px;
+  z-index: 30;
+  font-family: var(--dsr-mono);
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: var(--dsr-muted);
+  border: 1px solid transparent;
+  padding: 5px 10px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 400ms ease, color 200ms ease, border-color 200ms ease;
+}
+.dsr-skip.dsr-in { opacity: 1; }
+.dsr-skip:hover { color: var(--dsr-ink); border-color: var(--dsr-hair); }
+.dsr-skip[hidden] { display: none; }
+
+/* ── 机框装饰层（照原片的疏密：只贴边，不占中间）──────────────────────── */
+/* 四角定位标记 / 一次性扫描线 / 品牌块下单行小字（含时钟）/ 六个阶段格 */
+.dsr-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 17;
+  pointer-events: none;
+}
+
+.dsr-corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  opacity: 0;
+  transition: opacity 640ms ease, transform 640ms cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+.dsr-corner::before,
+.dsr-corner::after { content: ""; position: absolute; background: var(--dsr-hair); }
+.dsr-corner::before { width: 100%; height: 1px; }
+.dsr-corner::after { width: 1px; height: 100%; }
+.dsr-c-tl { left: 26px; top: 26px; transform: translate(-10px, -10px); }
+.dsr-c-tl::before { top: 0; left: 0; }
+.dsr-c-tl::after { top: 0; left: 0; }
+.dsr-c-tr { right: 26px; top: 26px; transform: translate(10px, -10px); }
+.dsr-c-tr::before { top: 0; right: 0; }
+.dsr-c-tr::after { top: 0; right: 0; }
+.dsr-c-bl { left: 26px; bottom: 26px; transform: translate(-10px, 10px); }
+.dsr-c-bl::before { bottom: 0; left: 0; }
+.dsr-c-bl::after { bottom: 0; left: 0; }
+.dsr-c-br { right: 26px; bottom: 26px; transform: translate(10px, 10px); }
+.dsr-c-br::before { bottom: 0; right: 0; }
+.dsr-c-br::after { bottom: 0; right: 0; }
+.dsr-frame.dsr-in .dsr-corner { opacity: 1; transform: none; }
+.dsr-frame.dsr-in .dsr-c-tr { transition-delay: 90ms; }
+.dsr-frame.dsr-in .dsr-c-br { transition-delay: 180ms; }
+.dsr-frame.dsr-in .dsr-c-bl { transition-delay: 270ms; }
+
+/* 一次性扫描线：底板洗白之后自上而下扫一遍，验准时再扫一次 */
+.dsr-scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -14%;
+  height: 96px;
+  opacity: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.045) 58%,
+    rgba(0, 0, 0, 0.1) 86%,
+    rgba(0, 0, 0, 0.16) 97%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+.dsr-dark .dsr-scanline {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.05) 58%,
+    rgba(255, 255, 255, 0.11) 86%,
+    rgba(255, 255, 255, 0.18) 97%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+.dsr-scanline.dsr-go { animation: dsr-scan 2600ms cubic-bezier(0.42, 0, 0.58, 1) 1; }
+@keyframes dsr-scan {
+  0% { top: -14%; opacity: 0; }
+  10% { opacity: 1; }
+  86% { opacity: 1; }
+  100% { top: 102%; opacity: 0; }
+}
+
+/* 品牌块下方的一行小字：版本 + 实时时钟（时钟点亮主题橙） */
+.dsr-meta {
+  position: absolute;
+  left: 46px;
+  top: 170px;
+  z-index: 20;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-family: var(--dsr-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--dsr-muted);
+  opacity: 0;
+  transform: translateX(-18px);
+  transition: opacity 560ms ease, transform 560ms cubic-bezier(0.16, 0.84, 0.24, 1);
+  transition-delay: 330ms;
+}
+.dsr-meta.dsr-in { opacity: 1; transform: none; }
+.dsr-meta-2 { color: var(--dsr-accent); }
+
+/* 六个阶段格：横排在左栏小字下面，走过的压暗、当前的点亮并拉长 */
+.dsr-slats {
+  position: absolute;
+  left: 46px;
+  top: 196px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  opacity: 0;
+  transform: translateX(-18px);
+  transition: opacity 560ms ease, transform 560ms cubic-bezier(0.16, 0.84, 0.24, 1);
+  transition-delay: 420ms;
+}
+.dsr-slats.dsr-in { opacity: 1; transform: none; }
+.dsr-slat {
+  width: 20px;
+  height: 2px;
+  background: var(--dsr-hair);
+  transition: width 460ms cubic-bezier(0.3, 0.9, 0.25, 1), background-color 320ms ease,
+    opacity 320ms ease;
+}
+.dsr-slat.dsr-past { background: var(--dsr-ink); opacity: 0.3; }
+.dsr-slat.dsr-on { width: 34px; background: var(--dsr-accent); opacity: 1; }
+
+/* 女声播报指示条：出声时点亮主题橙并跳动（对应参考片里女声念状态行的时刻） */
+.dsr-voice {
+  position: absolute;
+  left: 46px;
+  bottom: 96px;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 16px;
+  opacity: 0;
+  transition: opacity 560ms ease;
+  transition-delay: 480ms;
+}
+.dsr-voice.dsr-in { opacity: 1; }
+.dsr-voice i {
+  width: 2px;
+  height: 20%;
+  background: var(--dsr-hair);
+  transition: height 140ms ease, background-color 240ms ease;
+}
+.dsr-voice.dsr-on i {
+  background: var(--dsr-accent);
+  animation: dsr-voice 560ms ease-in-out infinite;
+}
+.dsr-voice i:nth-child(1) { animation-delay: 0ms; }
+.dsr-voice i:nth-child(2) { animation-delay: 90ms; }
+.dsr-voice i:nth-child(3) { animation-delay: 180ms; }
+.dsr-voice i:nth-child(4) { animation-delay: 60ms; }
+.dsr-voice i:nth-child(5) { animation-delay: 140ms; }
+@keyframes dsr-voice {
+  0%, 100% { height: 20%; }
+  50% { height: 100%; }
+}
+
+/* 无障碍：尊重系统"减少动态效果" */
+@media (prefers-reduced-motion: reduce) {
+  #dsha-startup-root .dsr-ret-rot-a,
+  #dsha-startup-root .dsr-ret-rot-b { animation: none; }
+  #dsha-startup-root .dsr-scanline.dsr-go { animation: none; }
+}
+
+/* ── 液态玻璃（可选图层） ───────────────────────────────────────────────
+   #dsha-startup-root 上加 .dsr-glass 时生效。只把「背景层」（底板 / 黑幕）
+   改成半透明 + 磨砂，文字、线条、鲸鱼标识、读数仍是实心 ——
+   所以稿面主体保留，只是能透过它看到后面的桌面壁纸或窗口。 */
+#dsha-startup-root.dsr-glass { background: transparent !important; }
+
+.dsr-glass .dsr-plate {
+  background:
+    radial-gradient(120% 90% at 78% 12%,
+      rgba(255, 255, 255, calc(0.72 * var(--dsr-glass-alpha, 0.55))) 0%,
+      rgba(255, 255, 255, 0) 58%),
+    linear-gradient(168deg,
+      rgba(252, 251, 249, calc(var(--dsr-glass-alpha, 0.55) + 0.10)) 0%,
+      rgba(249, 247, 243, calc(var(--dsr-glass-alpha, 0.55) + 0.02)) 42%,
+      rgba(246, 243, 239, var(--dsr-glass-alpha, 0.55)) 100%);
+  -webkit-backdrop-filter: blur(var(--dsr-glass-blur, 22px)) saturate(var(--dsr-glass-sat, 150%));
+  backdrop-filter: blur(var(--dsr-glass-blur, 22px)) saturate(var(--dsr-glass-sat, 150%));
+}
+
+.dsr-dark.dsr-glass .dsr-plate {
+  background:
+    radial-gradient(120% 90% at 78% 12%,
+      rgba(255, 255, 255, calc(0.10 * var(--dsr-glass-alpha, 0.55))) 0%,
+      rgba(255, 255, 255, 0) 55%),
+    linear-gradient(168deg,
+      rgba(16, 18, 22, calc(var(--dsr-glass-alpha, 0.55) + 0.05)) 0%,
+      rgba(10, 11, 14, var(--dsr-glass-alpha, 0.55)) 42%,
+      rgba(8, 9, 12, var(--dsr-glass-alpha, 0.55)) 100%);
+}
+
+.dsr-glass .dsr-black {
+  background: rgba(4, 6, 10, calc(var(--dsr-glass-alpha, 0.55) * 0.96)) !important;
+  -webkit-backdrop-filter: blur(var(--dsr-glass-blur, 22px)) saturate(var(--dsr-glass-sat, 150%));
+  backdrop-filter: blur(var(--dsr-glass-blur, 22px)) saturate(var(--dsr-glass-sat, 150%));
+}
+
+/* 液态感：一道缓慢漂移的斜向高光，叠在玻璃表面而不是文字上 */
+.dsr-glass::after {
+  content: '';
+  position: fixed;
+  inset: -12%;
+  z-index: 60;
+  pointer-events: none;
+  background: linear-gradient(112deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0) 34%,
+    rgba(255, 255, 255, 0) 66%,
+    rgba(255, 255, 255, 0.09) 100%);
+  mix-blend-mode: screen;
+  opacity: calc(0.25 + 0.55 * var(--dsr-glass-alpha, 0.55));
+  animation: dsr-glass-drift 12s ease-in-out infinite alternate;
+}
+
+@keyframes dsr-glass-drift {
+  from { transform: translate3d(-2.4%, -1.2%, 0) scale(1.04); }
+  to   { transform: translate3d(2.4%, 1.2%, 0) scale(1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsr-glass::after { animation: none; }
+}
+
+/* ── 背景层（液态玻璃的「背景模糊」） ────────────────────────────────
+   独立一层：自身透明，只带 backdrop-filter，
+   专门糊「玻璃背后的画面」，与底板/黑幕自身的磨砂(--dsr-glass-blur)互不影响。 */
+.dsr-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: transparent;
+  -webkit-backdrop-filter: blur(var(--dsr-backdrop-blur, 22px)) saturate(var(--dsr-glass-sat, 150%));
+  backdrop-filter: blur(var(--dsr-backdrop-blur, 22px)) saturate(var(--dsr-glass-sat, 150%));
+}
+
+/* ============================================================================
+ * 适配：平板 / 手机
+ * ----------------------------------------------------------------------------
+ * 版式是照着桌面横屏参考片排的：品牌块贴左上、状态行 44px、页脚贴两角。
+ * 直接搬到竖屏手机上会横向溢出（"DEEPSEEK HARNESS" 跑出屏幕、状态行被裁、
+ * 底部字幕和页脚叠字），所以这里按断点把字号、边距、底部各层重新排一遍：
+ *   ≤1100px  平板 / 小笔电：收掉右下的 ID 读数，字号退一档
+ *   ≤720px   竖屏手机主档：全部字号改 vw 驱动，底部改成分层堆叠
+ *   ≤420px   窄屏手机：再压一档
+ *   矮屏      横屏手机：纵向间距收紧，避免状态行和按钮撞在一起
+ * 所有边距都让出刘海 / 手势条（env(safe-area-inset-*)）。
+ * ========================================================================== */
+
+#dsha-startup-root {
+  /* 支持 dvh 的浏览器用动态视口高度，避免移动端地址栏收起时底部被切 */
+  height: 100vh;
+  height: 100dvh;
+  --dsr-pad-x: calc(46px + env(safe-area-inset-left, 0px));
+  --dsr-pad-y: calc(44px + env(safe-area-inset-top, 0px));
+  --dsr-pad-b: calc(52px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 1100px) {
+  #dsha-startup-root { --dsr-pad-x: calc(32px + env(safe-area-inset-left, 0px)); }
+  #dsha-startup-root .dsr-brand,
+  #dsha-startup-root .dsr-meta,
+  #dsha-startup-root .dsr-slats,
+  #dsha-startup-root .dsr-voice,
+  #dsha-startup-root .dsr-stepcount { left: var(--dsr-pad-x); }
+  #dsha-startup-root .dsr-foot,
+  #dsha-startup-root .dsr-skip { right: var(--dsr-pad-x); }
+  #dsha-startup-root .dsr-skip { top: calc(30px + env(safe-area-inset-top, 0px)); }
+  /* 右下读数：窄屏上不藏（它是"身份已确认"的佐证），只把字号收小、贴紧右下角 */
+  #dsha-startup-root .dsr-idline {
+    right: var(--dsr-pad-x);
+    bottom: calc(var(--dsr-pad-b) + 24px);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+  }
+  #dsha-startup-root .dsr-hex { display: none; }
+  #dsha-startup-root .dsr-status { font-size: clamp(30px, 4.4vw, 44px); }
+  #dsha-startup-root .dsr-status.dsr-zhline { font-size: clamp(28px, 4vw, 40px); }
+}
+
+/* ── 竖屏手机 ───────────────────────────────────────────────────────────── */
+@media (max-width: 720px) {
+  #dsha-startup-root {
+    --dsr-pad-x: calc(22px + env(safe-area-inset-left, 0px));
+    --dsr-pad-y: calc(22px + env(safe-area-inset-top, 0px));
+    --dsr-pad-b: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 品牌块：三行都靠 vw 缩，字母间距放松一点，最长那行也不会出屏 */
+  #dsha-startup-root .dsr-brand {
+    left: var(--dsr-pad-x);
+    top: var(--dsr-pad-y);
+    right: var(--dsr-pad-x);
+  }
+  #dsha-startup-root .dsr-brand-1 { font-size: clamp(21px, 6.2vw, 30px); letter-spacing: 0.01em; }
+  #dsha-startup-root .dsr-brand-2 { font-size: clamp(9.5px, 2.7vw, 13px); margin-top: 2px; }
+  #dsha-startup-root .dsr-brand-3 {
+    font-size: clamp(16px, 4.8vw, 26px);
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  /* 品牌块下面的版本 / 时钟 / 阶段格，跟着品牌块的新高度重新贴位 */
+  #dsha-startup-root .dsr-meta {
+    left: var(--dsr-pad-x);
+    top: calc(var(--dsr-pad-y) + 72px);
+    gap: 7px;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+  }
+  #dsha-startup-root .dsr-slats {
+    left: var(--dsr-pad-x);
+    top: calc(var(--dsr-pad-y) + 94px);
+    gap: 4px;
+  }
+  #dsha-startup-root .dsr-slat { width: 14px; }
+  #dsha-startup-root .dsr-slat.dsr-on { width: 24px; }
+
+  /* 中央状态行：这一档是整屏主角，字号用 vw 兜住，最长的中文行也不裁 */
+  #dsha-startup-root .dsr-center { top: 44%; }
+  #dsha-startup-root .dsr-status {
+    font-size: clamp(17px, 5.4vw, 26px);
+    letter-spacing: 0.12em;
+    gap: 8px;
+    max-width: calc(100vw - 2 * var(--dsr-pad-x));
+  }
+  #dsha-startup-root .dsr-status.dsr-zhline {
+    font-size: clamp(16px, 5vw, 24px);
+    letter-spacing: 0.16em;
+    text-indent: 0.16em;
+  }
+  #dsha-startup-root .dsr-caret { width: 10px; height: 3px; }
+  #dsha-startup-root .dsr-sub-en {
+    margin-top: 10px;
+    font-size: clamp(8px, 2.5vw, 12px);
+    letter-spacing: 0.24em;
+    text-indent: 0.24em;
+  }
+  #dsha-startup-root .dsr-rule { margin-top: 16px; }
+  #dsha-startup-root .dsr-rule.dsr-in { width: min(78vw, 560px); }
+  #dsha-startup-root .dsr-logo { margin-top: 18px; }
+  #dsha-startup-root .dsr-logo.dsr-in { height: 92px; }
+  #dsha-startup-root .dsr-logo svg { width: 62px; height: 62px; }
+  #dsha-startup-root .dsr-logolabel { margin-top: 8px; font-size: 8px; letter-spacing: 0.4em; text-indent: 0.4em; }
+  #dsha-startup-root .dsr-dots { width: 78px; background-size: 10px 2px; }
+
+  /* 准星：竖屏里要按宽度收，否则环会顶出左右两边 */
+  #dsha-startup-root .dsr-reticle {
+    top: 44%;
+    width: min(88vw, 52vh);
+    height: min(88vw, 52vh);
+  }
+
+  /* 交互区：按钮与提示都缩一档，仍在状态行下方留出呼吸 */
+  #dsha-startup-root .dsr-action { top: 58%; gap: 10px; padding: 0 var(--dsr-pad-x); }
+  #dsha-startup-root .dsr-btn {
+    gap: 9px;
+    padding: 11px 16px;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+  }
+  #dsha-startup-root .dsr-btn-en { font-size: 9px; letter-spacing: 0.18em; }
+  /* 手机上没有键盘，提示语换成"点按"（纯 CSS 换文案，不动运行时的 DOM） */
+  #dsha-startup-root .dsr-hint {
+    font-size: 0;
+    letter-spacing: 0.12em;
+    text-align: center;
+  }
+  #dsha-startup-root .dsr-hint kbd { display: none; }
+  #dsha-startup-root .dsr-hint::before {
+    content: "点按下方按钮继续";
+    font-family: var(--dsr-zh);
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+  }
+  #dsha-startup-root .dsr-card {
+    min-width: 0;
+    width: min(340px, calc(100vw - 2 * var(--dsr-pad-x)));
+  }
+  #dsha-startup-root .dsr-card-row {
+    gap: 14px;
+    padding: 7px 2px;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+  }
+  #dsha-startup-root .dsr-card-row b { font-size: 13.5px; letter-spacing: 0.04em; }
+
+  /* 终幕 WELCOME：竖屏下按宽度排，欢迎语和方块名各让一档 */
+  #dsha-startup-root .dsr-welcome { top: 43%; padding: 0 var(--dsr-pad-x); }
+  #dsha-startup-root .dsr-w1 {
+    font-size: clamp(20px, 6.6vw, 34px);
+    letter-spacing: 0.14em;
+    text-indent: 0.14em;
+    text-align: center;
+  }
+  #dsha-startup-root .dsr-w2 {
+    margin-top: 10px;
+    padding: 6px 12px 7px;
+    font-size: clamp(15px, 5vw, 24px);
+    letter-spacing: 0.08em;
+    text-indent: 0.08em;
+    max-width: 100%;
+    word-break: break-word;
+    text-align: center;
+  }
+  #dsha-startup-root .dsr-w3 { margin-top: 20px; gap: 8px; }
+  #dsha-startup-root .dsr-w3 svg { width: 56px; height: 56px; }
+  #dsha-startup-root .dsr-w3 span { font-size: 8px; letter-spacing: 0.34em; text-indent: 0.34em; }
+  #dsha-startup-root .dsr-w4 {
+    margin-top: 14px;
+    font-size: clamp(11px, 3.4vw, 14px);
+    letter-spacing: 0.16em;
+    text-indent: 0.16em;
+    text-align: center;
+  }
+
+  /* 底部各层重新排队，从下往上：进度条 / 页脚 / 阶段计数 / 中文字幕 */
+  #dsha-startup-root .dsr-progress { bottom: calc(6px + env(safe-area-inset-bottom, 0px)); width: min(300px, 62vw); }
+  #dsha-startup-root .dsr-foot {
+    right: var(--dsr-pad-x);
+    bottom: var(--dsr-pad-b);
+    max-width: calc(100vw - 2 * var(--dsr-pad-x));
+    justify-content: flex-end;
+    gap: 7px;
+    font-size: 8px;
+    letter-spacing: 0.1em;
+    text-align: right;
+    white-space: normal;
+  }
+  #dsha-startup-root .dsr-foot i { height: 5px; }
+  #dsha-startup-root .dsr-foot { z-index: 27; }
+  #dsha-startup-root .dsr-foot.dsr-in i { width: 16px; }
+  #dsha-startup-root .dsr-stepcount {
+    left: var(--dsr-pad-x);
+    bottom: calc(var(--dsr-pad-b) + 12px);
+    font-size: 8.5px;
+    letter-spacing: 0.14em;
+  }
+  #dsha-startup-root .dsr-voice {
+    left: var(--dsr-pad-x);
+    bottom: calc(var(--dsr-pad-b) + 58px);
+    height: 13px;
+  }
+  #dsha-startup-root .dsr-voice i { width: 2px; }
+  #dsha-startup-root .dsr-subtitle {
+    bottom: calc(var(--dsr-pad-b) + 46px);
+    padding: 0 var(--dsr-pad-x);
+    gap: 4px;
+  }
+  #dsha-startup-root .dsr-sub-zh { font-size: 12px; letter-spacing: 0.06em; }
+  #dsha-startup-root .dsr-sub-en2 { font-size: 7.5px; letter-spacing: 0.2em; text-indent: 0.2em; }
+
+  /* 身份读数：手机上抬到字幕上一层，右边距对齐屏幕，字号再收一档 */
+  #dsha-startup-root .dsr-idline {
+    right: var(--dsr-pad-x);
+    bottom: calc(var(--dsr-pad-b) + 96px);
+    font-size: 8.5px;
+    letter-spacing: 0.12em;
+  }
+
+  /* 跳过按钮：手机是触摸的，做到 40px 以上的点击区，并让出手指边距 */
+  #dsha-startup-root .dsr-skip {
+    right: var(--dsr-pad-x);
+    top: calc(var(--dsr-pad-y) - 6px);
+    padding: 9px 10px;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+  }
+  #dsha-startup-root .dsr-corner { width: 12px; height: 12px; }
+  #dsha-startup-root .dsr-c-tl { left: 14px; top: 14px; }
+  #dsha-startup-root .dsr-c-tr { right: 14px; top: 14px; }
+  #dsha-startup-root .dsr-c-bl { left: 14px; bottom: 14px; }
+  #dsha-startup-root .dsr-c-br { right: 14px; bottom: 14px; }
+
+  /* 黑幕开场：鲸鱼和标识同样按宽度收 */
+  #dsha-startup-root .dsr-black-zh { font-size: clamp(24px, 8vw, 33px); letter-spacing: 0.24em; text-indent: 0.24em; }
+  #dsha-startup-root .dsr-black-en {
+    font-size: clamp(19px, 6.2vw, 27px);
+    letter-spacing: 0.34em;
+    text-indent: 0.34em;
+  }
+  #dsha-startup-root .dsr-black-en.dsr-tighten { letter-spacing: 0.16em; text-indent: 0.16em; }
+  #dsha-startup-root .dsr-black-sub { font-size: 8.5px; letter-spacing: 0.26em; text-indent: 0.26em; }
+  #dsha-startup-root .dsr-black .dsr-whale { width: clamp(84px, 26vw, 122px); height: clamp(84px, 26vw, 122px); margin-bottom: 14px; }
+}
+
+/* ── 窄屏手机（iPhone SE 及更窄）───────────────────────────────────────── */
+@media (max-width: 420px) {
+  #dsha-startup-root .dsr-status { font-size: clamp(15px, 5vw, 22px); letter-spacing: 0.1em; }
+  #dsha-startup-root .dsr-status.dsr-zhline { font-size: clamp(14px, 4.7vw, 21px); letter-spacing: 0.12em; text-indent: 0.12em; }
+  #dsha-startup-root .dsr-sub-en { font-size: 8px; letter-spacing: 0.18em; text-indent: 0.18em; }
+  #dsha-startup-root .dsr-action { top: 60%; }
+  #dsha-startup-root .dsr-w2 { font-size: clamp(14px, 4.8vw, 20px); }
+}
+
+/* ── 矮屏（横屏手机 / 分屏）────────────────────────────────────────────── */
+/* 纵向只有 400-560px 时（手机横屏 / 分屏窗口），把非必要的装饰层整块收掉，
+   只保留"品牌 → 状态行 → 按钮"这条主叙事链，避免任何两层叠字。 */
+@media (max-height: 560px) {
+  #dsha-startup-root .dsr-meta,
+  #dsha-startup-root .dsr-slats,
+  #dsha-startup-root .dsr-w3,
+  #dsha-startup-root .dsr-subtitle { display: none; }
+  #dsha-startup-root .dsr-idline {
+    right: var(--dsr-pad-x);
+    bottom: calc(var(--dsr-pad-b) + 30px);
+    font-size: 9px;
+  }
+  #dsha-startup-root .dsr-brand { top: calc(20px + env(safe-area-inset-top, 0px)); }
+  #dsha-startup-root .dsr-brand-1 { font-size: clamp(20px, 3.2vh + 8px, 26px); }
+  #dsha-startup-root .dsr-brand-2 { font-size: clamp(10px, 1.6vh + 4px, 12px); margin-top: 1px; }
+  #dsha-startup-root .dsr-brand-3 { font-size: clamp(16px, 2.6vh + 7px, 22px); line-height: 1; }
+  #dsha-startup-root .dsr-center { top: 52%; }
+  #dsha-startup-root .dsr-status { font-size: clamp(22px, 5.2vh, 34px); }
+  #dsha-startup-root .dsr-status.dsr-zhline { font-size: clamp(21px, 5vh, 32px); }
+  #dsha-startup-root .dsr-sub-en { margin-top: 8px; font-size: 10px; letter-spacing: 0.26em; text-indent: 0.26em; }
+  #dsha-startup-root .dsr-rule { margin-top: 12px; }
+  #dsha-startup-root .dsr-logo.dsr-in { height: 0; margin-top: 10px; }
+  #dsha-startup-root .dsr-logo svg,
+  #dsha-startup-root .dsr-logolabel,
+  #dsha-startup-root .dsr-dots { display: none; }
+  #dsha-startup-root .dsr-action { top: 70%; }
+  #dsha-startup-root .dsr-welcome { top: 50%; }
+  #dsha-startup-root .dsr-w1 { font-size: clamp(22px, 5.6vh, 34px); }
+  #dsha-startup-root .dsr-w2 { font-size: clamp(16px, 4.2vh, 26px); margin-top: 8px; }
+  #dsha-startup-root .dsr-w4 { margin-top: 12px; }
+  #dsha-startup-root .dsr-reticle { top: 50%; width: min(46vw, 76vh); height: min(46vw, 76vh); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * 竖屏专档 —— 手机不是"把横屏缩一缩"
+ * ---------------------------------------------------------------------------
+ * 竖屏换一套版式重心，比横屏那套更"档案封套"：
+ *   · 顶部：主标放大到近半屏宽，下面压一条渐隐细线，做出封面抬头的分界
+ *   · 右上：阶段计数；右侧：六段进度柱立起来，像电梯楼层灯
+ *   · 中央：状态行再放大一档、四周留白更狠，准星退成背景
+ *   · 底部：按钮做成整行胶囊，落在拇指区；字幕/读数分层贴底
+ * 只在「竖屏 + 手机宽」下生效，横屏手机和桌面完全不受影响。
+ * ══════════════════════════════════════════════════════════════════════════ */
+@media (orientation: portrait) and (max-width: 720px) {
+  #dsha-startup-root {
+    --dsr-pad-x: calc(30px + env(safe-area-inset-left, 0px));
+    --dsr-pad-y: calc(40px + env(safe-area-inset-top, 0px));
+    --dsr-pad-b: calc(26px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 品牌栏：放大主标，下面一条渐隐细线做封面抬头 */
+  #dsha-startup-root .dsr-brand { padding-bottom: 16px; }
+  #dsha-startup-root .dsr-brand::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 62%;
+    height: 1px;
+    background: linear-gradient(90deg, var(--dsr-hair), rgba(0, 0, 0, 0));
+  }
+  #dsha-startup-root .dsr-brand-1 {
+    font-size: clamp(34px, 11vw, 52px);
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+  #dsha-startup-root .dsr-brand-2 {
+    margin-top: 9px;
+    font-size: clamp(8.5px, 2.4vw, 11px);
+    letter-spacing: 0.3em;
+  }
+  #dsha-startup-root .dsr-brand-3 {
+    margin-top: 15px;
+    font-size: clamp(11px, 3.2vw, 14px);
+    font-weight: 400;
+    letter-spacing: 0.2em;
+    color: var(--dsr-ink-soft);
+    gap: 5px;
+  }
+
+  /* 竖屏不留版本行与时钟：把上半屏的呼吸感留给主标 */
+  #dsha-startup-root .dsr-meta { display: none; }
+
+  /* 阶段计数：左下角自成一行（顶栏只留品牌，右上留给 SKIP，
+     三个元素分居三个角，任何屏宽都不会叠字） */
+  #dsha-startup-root .dsr-stepcount {
+    left: var(--dsr-pad-x);
+    right: auto;
+    top: auto;
+    bottom: calc(var(--dsr-pad-b) + 2px);
+    z-index: 25;
+    font-size: 8.5px;
+    letter-spacing: 0.16em;
+    text-align: left;
+    max-width: calc(100vw - 2 * var(--dsr-pad-x));
+    white-space: nowrap;
+    transform: translateX(-18px);
+  }
+  #dsha-startup-root .dsr-stepcount.dsr-in { transform: none; }
+  /* 语音电平条挪到阶段计数上面一行，避免两者抢同一块地 */
+  #dsha-startup-root .dsr-voice { bottom: calc(var(--dsr-pad-b) + 22px); }
+  #dsha-startup-root .dsr-subtitle { bottom: calc(var(--dsr-pad-b) + 66px); }
+
+  /* 六段进度柱：贴右边竖排，走过的压暗、当前那段拉长点亮 */
+  #dsha-startup-root .dsr-slats {
+    left: auto;
+    right: var(--dsr-pad-x);
+    top: 50%;
+    margin-top: -52px;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 9px;
+    z-index: 21;
+  }
+  #dsha-startup-root .dsr-slat { width: 12px; height: 1.5px; }
+  #dsha-startup-root .dsr-slat.dsr-on { width: 26px; }
+
+  /* 中央：字更大、留白更狠 */
+  #dsha-startup-root .dsr-center { top: 47%; padding: 0 var(--dsr-pad-x); }
+  #dsha-startup-root .dsr-status.dsr-zhline {
+    font-size: clamp(31px, 9.4vw, 46px);
+    letter-spacing: 0.16em;
+    text-indent: 0.16em;
+    line-height: 1.3;
+  }
+  #dsha-startup-root .dsr-sub-en {
+    margin-top: 16px;
+    font-size: clamp(8.5px, 2.5vw, 11px);
+    letter-spacing: 0.34em;
+    text-indent: 0.34em;
+  }
+  #dsha-startup-root .dsr-rule { margin-top: 22px; }
+  #dsha-startup-root .dsr-rule.dsr-in { width: min(58vw, 320px); }
+  #dsha-startup-root .dsr-logo { margin-top: 22px; }
+  #dsha-startup-root .dsr-logo.dsr-in { height: 104px; }
+  #dsha-startup-root .dsr-logo svg { width: 70px; height: 70px; }
+
+  /* 准星：跟着状态行一起重心下移，直径按短边算 */
+  #dsha-startup-root .dsr-reticle {
+    top: 47%;
+    width: min(104vw, 58vh);
+    height: min(104vw, 58vh);
+  }
+
+  /* 交互：整行胶囊按钮落到拇指区 */
+  #dsha-startup-root .dsr-action {
+    top: auto;
+    bottom: calc(var(--dsr-pad-b) + 128px);
+    padding: 0 var(--dsr-pad-x);
+    gap: 12px;
+  }
+  #dsha-startup-root .dsr-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 15px 18px;
+    font-size: 14px;
+    letter-spacing: 0.12em;
+  }
+  #dsha-startup-root .dsr-btn-en { font-size: 9.5px; letter-spacing: 0.2em; }
+  #dsha-startup-root .dsr-hint { margin-top: -2px; }
+
+  /* 终幕：竖排节奏，WELCOME 与方块名各占一行重量 */
+  #dsha-startup-root .dsr-welcome { top: 46%; padding: 0 var(--dsr-pad-x); }
+  #dsha-startup-root .dsr-w1 {
+    font-size: clamp(26px, 8vw, 40px);
+    letter-spacing: 0.2em;
+    text-indent: 0.2em;
+  }
+  #dsha-startup-root .dsr-w2 {
+    margin-top: 14px;
+    padding: 8px 18px 9px;
+    font-size: clamp(24px, 7vw, 34px);
+    letter-spacing: 0.16em;
+    text-indent: 0.16em;
+  }
+  #dsha-startup-root .dsr-w3 { margin-top: 26px; }
+  #dsha-startup-root .dsr-w3 svg { width: 64px; height: 64px; }
+  #dsha-startup-root .dsr-w4 { margin-top: 18px; }
+
+  /* 黑幕开场：鲸鱼与主标同样放大一档 */
+  #dsha-startup-root .dsr-black-zh {
+    font-size: clamp(40px, 13vw, 64px);
+    letter-spacing: 0.14em;
+    text-indent: 0.14em;
+  }
+  #dsha-startup-root .dsr-black-en {
+    margin-top: 12px;
+    font-size: clamp(11px, 3.4vw, 15px);
+    letter-spacing: 0.4em;
+    text-indent: 0.4em;
+  }
+  #dsha-startup-root .dsr-black .dsr-whale {
+    width: clamp(96px, 30vw, 140px);
+    height: clamp(96px, 30vw, 140px);
+    margin-bottom: 20px;
+  }
+}
+
+/* ── 数据条（规则线下的三格读数）───────────────────────────────────────── */
+.dsr-strip {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 14px;
+  max-width: min(560px, 84vw);
+  font-family: var(--dsr-mono);
+  font-size: 9.5px;
+  font-style: normal;
+  letter-spacing: 0.16em;
+  color: var(--dsr-muted);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 620ms ease 200ms, transform 620ms ease 200ms;
+}
+.dsr-strip.dsr-in { opacity: 1; transform: none; }
+.dsr-strip span { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.dsr-strip i { font-style: normal; opacity: 0.7; }
+.dsr-strip b { font-weight: 400; color: var(--dsr-ink); letter-spacing: 0.1em; }
+
+@media (max-width: 720px) {
+  .dsr-strip { gap: 6px 16px; font-size: 8.5px; letter-spacing: 0.12em; margin-top: 12px; }
+}
+@media (max-height: 560px) {
+  .dsr-strip { display: none; }
+}

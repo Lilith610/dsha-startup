@@ -1,0 +1,59 @@
+{
+  "name": "dsha-startup-screen",
+  "version": "1.2.0",
+  "description": "DSHA 启动界面：骨白档案底板 → 冰青准星 → 六幕访问授权 → 色散揭幕。身份、配色、语速、旁白全在 DSH 设置里调，旁白为随包内置的 en/zh 双语音素材（不走系统 TTS），竖屏另有一套更留白的版式，并提供独立预览页。",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "startup",
+    "splash",
+    "boot-animation",
+    "dsha"
+  ],
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "test",
+    "preview/index.html",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node test/smoke-host.mjs && node test/smoke-splash.mjs && node test/smoke-client.mjs && node test/smoke-desktop-boot.mjs"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings"
+      ],
+      "platform": "web"
+    }
+  },
+  "author": "Lilith (DSHA)",
+  "contributors": [
+    "沈宏宏（dsh-startup-screen 原作者，MIT）"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/6shenhonghong9/dsha-startup.git"
+  },
+  "homepage": "https://github.com/6shenhonghong9/dsha-startup#readme",
+  "bugs": {
+    "url": "https://github.com/6shenhonghong9/dsha-startup/issues"
+  }
+}
